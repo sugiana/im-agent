@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "im_agent"
+version = "0.1.0"
+description = "Pyramid JSON-RPC 2.0 web service for sending messages via CLI channels"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pyramid",
+    "waitress",
+    "jsonrpcserver",
+    "py-whatsapp-formatter",
+    "requests",
+    "python-telegram-bot",
+    "telegramify-markdown",
+]
+
+[project.entry-points."paste.app_factory"]
+main = "im_agent:main"
+
+[tool.setuptools.packages.find]
+include = ["im_agent*"]

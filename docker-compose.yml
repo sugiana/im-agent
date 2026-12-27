@@ -1,0 +1,15 @@
+services:
+  chrome:
+    image: chrome
+    container_name: chrome
+    restart: unless-stopped
+    network_mode: host
+    shm_size: "2g"
+    mem_limit: "4g"
+    cpus: "2.0"
+    environment:
+      - VNC_PASS=
+      - TZ=Asia/Jakarta
+    volumes:
+      - ./profile:/home/ubuntu/.config/chrome
+      - /etc/localtime:/etc/localtime:ro
