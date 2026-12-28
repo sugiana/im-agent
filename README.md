@@ -150,6 +150,22 @@ Simpan tautan OpenAI compatible dan API key di file konfigurasi baris
 `openai.url` dan `openai.api_key`. Untuk baris `openai.model` sesuaikan dengan
 daftar model yang diberikan provider, misalnya `qwen4-max`.
 
+Di file konfigurasi database yang digunakan adalah SQLite. Bila menggunakan
+database lain seperti Postgres maka sesuaikan di bagian `sqlalchemy.url`.
+Penulisannya sesuai ketentuan [SQLAlchemy](https://www.sqlalchemy.org/).
+
+Lalu buat tabelnya:
+
+```bash
+~/env/bin/python init_db.py devel.ini
+```
+
+Database ini digunakan untuk menyimpan riwayat percakapan sehingga konteks
+pembicaraan tetap terjaga saat daemon di-restart. Agar hemat token, hanya pesan
+terbaru sesuai `reply.history_hours` (default 24 jam) dan
+`reply.history_max_messages` (default 20 pesan) yang dikirim ke AI. Pesan yang
+lebih lama tetap tersimpan di database sebagai arsip.
+
 Lalu jalankan daemon-nya:
 
 ```bash
@@ -347,9 +363,7 @@ WantedBy=default.target
 ## Pengingat Terjadwal
 
 Pengguna dapat membuat, melihat, mengubah, dan menghapus pengingat langsung
-melalui chat WhatsApp atau Telegram. Jadwal disimpan di database menggunakan
-[SQLAlchemy](https://www.sqlalchemy.org/) agar mudah berpindah antara SQLite,
-PostgreSQL, atau database lainnya.
+melalui chat WhatsApp atau Telegram. Jadwal disimpan di database.
 
 Contoh pesan dari pengguna:
 
@@ -359,20 +373,7 @@ Contoh pesan dari pengguna:
 - Jadwal saya apa saja?
 - Hapus jadwal ID 1
 
-Bila menggunakan database lain maka sesuaikan file konfigurasi di bagian
-`sqlalchemy.url`. Lalu buat tabelnya:
-
-```bash
-~/env/bin/python init_db.py devel.ini
-```
-
-Riwayat percakapan AI pada `reply_wa.py` dan `reply_telegram.py` juga disimpan
-di tabel `chat_messages` sehingga tetap terjaga saat daemon di-restart. Agar
-hemat token, hanya pesan terbaru sesuai `reply.history_hours` (default 24 jam)
-dan `reply.history_max_messages` (default 20 pesan) yang dikirim ke AI; pesan
-yang lebih lama tetap tersimpan di database sebagai arsip.
-
-Jadwalkan di `crontab -e` agar berjalan tiap menit:
+Jadwalkan script-nya di `crontab -e` agar berjalan tiap menit:
 
 ```cron
 * * * * * cd /home/sugiana/im-agent && /home/sugiana/env/bin/python run_reminders.py devel.ini >> /tmp/reminders.log 2>&1
@@ -383,5 +384,3 @@ selama masih dalam batas 60 menit. Ini diatur di file konfigurasi bagian
 `scheduler.misfire_grace_minutes`. Bila melewati batas tersebut, jadwal
 ditandai `missed` dan dilompati ke jadwal berikutnya, atau dinonaktifkan untuk
 pengingat sekali jalan.
-
-
