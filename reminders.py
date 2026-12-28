@@ -20,16 +20,22 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    create_engine,
-    event,
     select,
     )
-from sqlalchemy.engine import Engine
 from sqlalchemy.orm import (
-    DeclarativeBase,
     Mapped,
     Session,
     mapped_column,
+    )
+
+from db import (
+    Base,
+    DEFAULT_TIMEZONE,
+    _ENGINES,
+    create_db_engine,
+    get_db_url,
+    get_engine,
+    now_local,
     )
 
 from weton import (
@@ -46,7 +52,6 @@ DEFAULT_SEND_COMMAND = (
 DEFAULT_SEND_TIME = "07:00"
 DEFAULT_MISFIRE_GRACE_MINUTES = 60
 DEFAULT_TIMEOUT = 60.0
-DEFAULT_TIMEZONE = "Asia/Jakarta"
 DEFAULT_LOCK_DIR = "/tmp"
 
 VALID_SCHEDULE_TYPES = ("once", "cron", "interval", "weton")
@@ -91,12 +96,6 @@ _UNIT_LABELS_ID: dict[str, str] = {
     "days": "hari",
     "weeks": "minggu",
 }
-
-_ENGINES: dict[str, Engine] = {}
-
-
-class Base(DeclarativeBase):
-    pass
 
 
 class Reminder(Base):
@@ -198,15 +197,8 @@ def parse_datetime_str(
     return dt.replace(microsecond=0)
 
 
-def now_local(tz_name: str = DEFAULT_TIMEZONE) -> datetime:
-    return datetime.now(ZoneInfo(tz_name)).replace(tzinfo=None, microsecond=0)
-
-
 def load_scheduler_config(settings: dict[str, Any]) -> SchedulerConfig:
-    db_url = str(settings.get("sqlalchemy.url", "")).strip()
-    if not db_url:
-        raise ValueError(
-            "Konfigurasi 'sqlalchemy.url' wajib diisi untuk fitur pengingat.")
+    db_url = get_db_url(settings)
 
     raw_send = str(
         settings.get("scheduler.send", DEFAULT_SEND_COMMAND)
@@ -268,31 +260,6 @@ def load_scheduler_config(settings: dict[str, Any]) -> SchedulerConfig:
         timezone=tz_name,
         lock_dir=lock_dir,
     )
-
-
-def create_db_engine(db_url: str) -> Engine:
-    if db_url.startswith("sqlite"):
-        engine = create_engine(db_url, connect_args={"timeout": 30})
-
-        @event.listens_for(engine, "connect")
-        def _set_sqlite_pragma(dbapi_conn, _connection_record):
-            cursor = dbapi_conn.cursor()
-            try:
-                cursor.execute("PRAGMA journal_mode=WAL")
-                cursor.execute("PRAGMA busy_timeout=30000")
-            finally:
-                cursor.close()
-
-        return engine
-    return create_engine(db_url, pool_pre_ping=True)
-
-
-def get_engine(db_url: str) -> Engine:
-    engine = _ENGINES.get(db_url)
-    if engine is None:
-        engine = create_db_engine(db_url)
-        _ENGINES[db_url] = engine
-    return engine
 
 
 def _interval_timedelta(every: int, unit: str) -> timedelta:

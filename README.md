@@ -366,6 +366,12 @@ Bila menggunakan database lain maka sesuaikan file konfigurasi di bagian
 ~/env/bin/python init_db.py devel.ini
 ```
 
+Riwayat percakapan AI pada `reply_wa.py` dan `reply_telegram.py` juga disimpan
+di tabel `chat_messages` sehingga tetap terjaga saat daemon di-restart. Agar
+hemat token, hanya pesan terbaru sesuai `reply.history_hours` (default 24 jam)
+dan `reply.history_max_messages` (default 20 pesan) yang dikirim ke AI; pesan
+yang lebih lama tetap tersimpan di database sebagai arsip.
+
 Jadwalkan di `crontab -e` agar berjalan tiap menit:
 
 ```cron

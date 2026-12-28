@@ -459,10 +459,8 @@ class TestAiToolsReminders(unittest.TestCase):
         }
 
     def tearDown(self) -> None:
-        from reminders import _ENGINES
-        engine = _ENGINES.pop(self.db_url, None)
-        if engine is not None:
-            engine.dispose()
+        from db import dispose_engines
+        dispose_engines()
         self.tmpdir.cleanup()
 
     def test_current_datetime_tool(self) -> None:
@@ -488,10 +486,11 @@ class TestAiToolsReminders(unittest.TestCase):
         self.assertIn("pukul 07:00", created)
         self.assertIn("ID 1", created)
 
-        # User A sees it
+        # User A sees it as a numbered list without pipe characters
         listed_a = ai_tools.run_tool(
             "list_reminders", "{}", context=self.ctx_wa_a)
-        self.assertIn("Persiapan besok Jumat Legi", listed_a)
+        self.assertIn("1. ID 1 - Persiapan besok Jumat Legi", listed_a)
+        self.assertNotIn("|", listed_a)
 
         # User B (same channel) and User A (different channel) cannot see it
         listed_b = ai_tools.run_tool(

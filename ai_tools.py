@@ -109,7 +109,7 @@ def _get_now(context: dict[str, Any] | None) -> datetime:
     return now_local(tz_name)
 
 
-def _format_reminder_line(r: Reminder) -> str:
+def _format_reminder_line(r: Reminder, number: int | None = None) -> str:
     spec = r.spec_dict()
     jadwal = describe_schedule(r.schedule_type, spec)
     next_str = (
@@ -118,9 +118,12 @@ def _format_reminder_line(r: Reminder) -> str:
         else "tidak terjadwal"
     )
     status = "aktif" if r.is_active else "nonaktif"
+    prefix = f"{number}. " if number is not None else ""
     return (
-        f"ID {r.id} [{status}, {r.last_status}]: \"{r.message}\" | "
-        f"Jadwal: {jadwal} | Berikutnya: {next_str}"
+        f"{prefix}ID {r.id} - {r.message}\n"
+        f"   Jadwal: {jadwal}\n"
+        f"   Berikutnya: {next_str}\n"
+        f"   Status: {status} ({r.last_status})"
     )
 
 
@@ -162,7 +165,7 @@ def _run_reminder_tool(
         return f"Konfigurasi pengingat belum lengkap: {exc}"
 
     now = _get_now(context)
-    engine = get_engine(cfg.db_url)
+    engine = get_engine(context["cf"])
 
     with Session(engine) as session:
         if name == "create_reminder":
@@ -195,8 +198,11 @@ def _run_reminder_tool(
             )
             if not items:
                 return "Anda belum memiliki pengingat yang tersimpan."
-            lines = [_format_reminder_line(r) for r in items]
-            return "Daftar pengingat Anda:\n" + "\n".join(lines)
+            lines = [
+                _format_reminder_line(r, number=idx)
+                for idx, r in enumerate(items, start=1)
+            ]
+            return "Daftar pengingat Anda:\n\n" + "\n\n".join(lines)
 
         if name == "update_reminder":
             raw_id = args.get("reminder_id")
@@ -407,7 +413,9 @@ CREATE_REMINDER_TOOL_PARAMS = dict(
 )
 
 LIST_REMINDER_TOOL_DESC = (
-    'Menampilkan daftar pengingat milik pengguna yang sedang chat.')
+    'Menampilkan daftar pengingat milik pengguna yang sedang chat. '
+    'Sajikan hasilnya kepada pengguna dalam bentuk daftar bernomor '
+    '(1., 2., dst.), JANGAN gunakan tabel Markdown atau karakter "|".')
 LIST_REMINDER_TOOL_PARAMS = dict(
     type='object',
     properties=dict(

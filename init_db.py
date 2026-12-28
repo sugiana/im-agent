@@ -9,10 +9,12 @@ from pyramid.paster import (
     )
 from sqlalchemy.engine import Engine
 
-from reminders import (
+import chat_history  # noqa: F401 - register ChatMessage table on Base
+import reminders  # noqa: F401 - register Reminder table on Base
+from db import (
     Base,
     create_db_engine,
-    load_scheduler_config,
+    get_db_url,
     )
 
 
@@ -35,12 +37,12 @@ def main(argv: list[str] | None = None) -> int:
     conf_file = args[0]
     setup_logging(conf_file)
     cf = get_appsettings(conf_file)
-    cfg = load_scheduler_config(cf)
+    db_url = get_db_url(cf)
 
-    engine = create_db_engine(cfg.db_url)
+    engine = create_db_engine(cf)
     try:
         init_db(engine)
-        log.info("Inisialisasi database selesai: %s", cfg.db_url)
+        log.info("Inisialisasi database selesai: %s", db_url)
     finally:
         engine.dispose()
     return 0

@@ -241,7 +241,7 @@ def run_once(
                 "Proses run_reminders lain masih berjalan; melewati eksekusi.")
             return RunSummary(skipped_locked=True)
 
-        engine = create_db_engine(cfg.db_url)
+        engine = create_db_engine(settings)
         try:
             with Session(engine) as session:
                 return process_due_reminders(session, cfg, now=now)
