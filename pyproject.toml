@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "im_agent"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pyramid JSON-RPC 2.0 web service for sending messages via CLI channels"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,6 +16,8 @@ dependencies = [
     "requests",
     "python-telegram-bot",
     "telegramify-markdown",
+    "SQLAlchemy",
+    "croniter",
 ]
 
 [project.entry-points."paste.app_factory"]

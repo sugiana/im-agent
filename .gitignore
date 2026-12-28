@@ -8,3 +8,6 @@ build/
 devel.ini
 *.html
 md2html.sh
+*.db
+*.db-shm
+*.db-wal

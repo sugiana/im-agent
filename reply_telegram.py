@@ -30,7 +30,7 @@ async def handle_message(
     msg = update.effective_message
     d = dict(date=str(msg.date), chat_id=msg.chat_id, text=msg.text)
     log.info(f'Terima {d}')
-    answer = send(cf, msg.chat_id, msg.text)
+    answer = send(cf, str(msg.chat_id), msg.text, channel='telegram')
     answer = markdownify(answer)
     d = dict(chat_id=msg.chat_id, text=answer)
     log.info(f'Kirim {d}')

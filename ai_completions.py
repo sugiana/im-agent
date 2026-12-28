@@ -12,7 +12,8 @@ def create_headers(api_key: str):
 
 
 def send(
-        base_url: str, model: str, messages: list, tools=None, api_key=None):
+        base_url: str, model: str, messages: list, tools=None, api_key=None,
+        tool_context=None):
     conv = list(messages)
     url = base_url + '/chat/completions'
     headers = create_headers(api_key)
@@ -34,6 +35,10 @@ def send(
                 tool_calls=tool_calls))
             for tc in tool_calls:
                 fn = tc.get('function') or {}
-                result = run_tool(fn.get('name', ''), fn.get('arguments', ''))
+                result = run_tool(
+                    fn.get('name', ''),
+                    fn.get('arguments', ''),
+                    context=tool_context,
+                )
                 conv.append(dict(
                     role='tool', tool_call_id=tc['id'], content=result))

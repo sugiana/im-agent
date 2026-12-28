@@ -58,7 +58,6 @@ class ChannelRunner:
             self, channel_name: str, to: str, message: str) -> ExecutionResult:
         channel = self.config.channels[channel_name]
         cmd = build_command(channel.command_template, to=to, message=message)
-
         started_wait = time.monotonic()
         with channel_lock(channel.lock_path):
             lock_wait_ms = (time.monotonic() - started_wait) * 1000.0
@@ -66,30 +65,18 @@ class ChannelRunner:
             log.info((
                 'Sending via channel=%s to="%s" message_len=%d '
                 'lock_wait_ms=%.1f'),
-                channel_name,
-                to,
-                len(message),
-                lock_wait_ms,
-            )
+                channel_name, to, len(message), lock_wait_ms)
             log.debug(f'Run: {cmd}')
             proc = subprocess.run(
-                cmd,
-                shell=False,
-                capture_output=True,
-                text=True,
-                timeout=self.config.timeout,
-                check=False,
-            )
+                cmd, shell=False, capture_output=True, text=True,
+                timeout=self.config.timeout, check=False)
             exec_ms = (time.monotonic() - started_exec) * 1000.0
             log.info(
                 'Completed channel=%s to="%s" returncode=%d exec_ms=%.1f',
-                channel_name,
-                to,
-                proc.returncode,
-                exec_ms,
-            )
+                channel_name, to, proc.returncode, exec_ms)
+            if proc.stderr:
+                log.error(proc.stderr)
             return ExecutionResult(
                 returncode=proc.returncode,
                 stdout=proc.stdout,
-                stderr=proc.stderr,
-            )
+                stderr=proc.stderr)

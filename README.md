@@ -87,12 +87,11 @@ sudah jadi sebenarnya kita tidak membutuhkannya lagi. Namun *installer*-nya
 akan memasang [Node.js](https://nodejs.org) yang dibutuhkan untuk menjalankan
 `*.mjs` itu.
 
-Jadi tidak ada salahnya kita pasang Node.js melaluinya::
+Jadi tidak ada salahnya kita pasang Node.js melaluinya:
 
 ```bash
 curl -fsSL https://pi.dev/install.sh | sh
 ```
-
 
 
 ## Pemasangan 
@@ -269,5 +268,114 @@ Untuk membalas pesan jalankan:
 ```bash
 ~/env/bin/python reply_telegram.py devel.ini
 ```
+
+## SystemD
+
+Agar otomatis aktif saat boot pastikan user mendapat izin:
+
+```bash
+sudo loginctl enable-linger sugiana
+```
+
+Lalu buat direktori `systemd`:
+
+```bash
+mkdir -p ~/.config/systemd/user
+```
+
+Karena web service `pserve` tadi menjalankan perintah `node` untuk mengakses
+Chrome maka cari tahu ada di direktori mana:
+
+```bash
+which node
+```
+
+Hasilnya:
+
+```bash
+/home/sugiana/.nvm/versions/node/v26.1.0/bin/node
+```
+
+Buat file `~/config/systemd/user/im-agent.service`:
+
+```ini
+[Service]
+WorkingDirectory=/home/sugiana/im-agent
+Environment=PATH=/home/sugiana/.nvm/versions/node/v26.1.0/bin
+ExecStart=/home/sugiana/env/bin/pserve /home/sugiana/im-agent/devel.ini --reload
+
+[Install]
+WantedBy=default.target
+```
+
+Matikan `pserve` sebelumnya, lalu aktifkan melalui `systemd` ini:
+
+```bash
+systemctl --user enable --now im-agent
+```
+
+Untuk melihat log:
+
+```bash
+journalctl --user -u im-agent -f
+```
+
+Sedangkan untuk `reply-wa.service` tidak perlu `Environment`:
+
+```ini
+[Service]
+WorkingDirectory=/home/sugiana/im-agent
+ExecStart=/home/sugiana/env/bin/python reply_wa.py devel.ini
+
+[Install]
+WantedBy=default.target
+```
+
+Untuk Telegram karena kerap berakhir *timeout* maka tambahkan *auto restart* dengan jeda 5 detik:
+
+```ini
+[Service]
+WorkingDirectory=/home/sugiana/im-agent
+ExecStart=/home/sugiana/env/bin/python reply_telegram.py devel.ini
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+## Pengingat Terjadwal
+
+Pengguna dapat membuat, melihat, mengubah, dan menghapus pengingat langsung
+melalui chat WhatsApp atau Telegram. Jadwal disimpan di database menggunakan
+[SQLAlchemy](https://www.sqlalchemy.org/) agar mudah berpindah antara SQLite,
+PostgreSQL, atau database lainnya.
+
+Contoh pesan dari pengguna:
+
+- Ingatkan saya besok jam 8 pagi rapat koordinasi
+- Ingatkan saya setiap hari kerja jam 09:00 cek laporan
+- Ingatkan saya selalu sehari sebelum Jumat Legi
+- Jadwal saya apa saja?
+- Hapus jadwal ID 1
+
+Bila menggunakan database lain maka sesuaikan file konfigurasi di bagian
+`sqlalchemy.url`. Lalu buat tabelnya:
+
+```bash
+~/env/bin/python init_db.py devel.ini
+```
+
+Jadwalkan di `crontab -e` agar berjalan tiap menit:
+
+```cron
+* * * * * cd /home/sugiana/im-agent && /home/sugiana/env/bin/python run_reminders.py devel.ini >> /tmp/reminders.log 2>&1
+```
+
+Bila pengiriman gagal maka eksekusi cron menit berikutnya akan mencoba lagi
+selama masih dalam batas 60 menit. Ini diatur di file konfigurasi bagian
+`scheduler.misfire_grace_minutes`. Bila melewati batas tersebut, jadwal
+ditandai `missed` dan dilompati ke jadwal berikutnya, atau dinonaktifkan untuk
+pengingat sekali jalan.
 
 

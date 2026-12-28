@@ -79,7 +79,7 @@ while True:
             remove_file(filename, reason)
             continue
         remove_file(filename, 'akan diproses')
-        answer = send(cf, pengirim, msg['isi'])
+        answer = send(cf, pengirim, msg['isi'], channel='wa')
         answer = convert_markdown_to_whatsapp(answer)
         d = dict(penerima=pengirim, pesan=answer)
         log.info(f'Kirim {d}')
